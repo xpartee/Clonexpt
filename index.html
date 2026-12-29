@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mayet Yusuf Device Data</title>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #05070c;
+      color: #f3f4f6;
+      font-family: Roboto, Arial, sans-serif;
+    }
+    .app { max-width: 440px; margin: 0 auto; padding: 16px 16px 36px; }
+    .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+    .title { margin: 0; font-size: 18px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tabs { display: flex; background: #0f131d; border: 1px solid #1f2937; border-radius: 999px; padding: 2px; flex-shrink: 0; }
+    .tab { border: 0; background: transparent; color: #9ca3af; padding: 6px 10px; border-radius: 999px; font-size: 11.5px; cursor: pointer; }
+    .tab.active { background: #1b2a44; color: #60a5fa; font-weight: 600; }
+    .card { background: #0d111a; border: 1px solid #1d2536; border-radius: 16px; padding: 13px 15px; margin-bottom: 12px; }
+    .imei-card { -webkit-user-select: none; user-select: none; }
+    .lbl { display: block; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: #8b95a5; margin-bottom: 4px; }
+    .imei { font-family: monospace; font-size: 13.5px; color: #f9fafb; }
+    .pane { display: none; }
+    .pane.active { display: block; }
+    .field { margin-bottom: 10px; }
+    .field:last-child { margin-bottom: 0; }
+    .input { width: 100%; padding: 9px 11px; border-radius: 10px; border: 1px solid #263147; background: #07090f; color: #f3f4f6; font-size: 13px; }
+    .input.invalid { border-color: #ef4444; background: #19090d; }
+    .row-btns { display: flex; gap: 6px; }
+    .opt { flex: 1; padding: 8px 10px; border-radius: 10px; border: 1px solid #263147; background: #07090f; color: #9ca3af; font-size: 12px; cursor: pointer; }
+    .opt.active { background: #142238; border-color: #3b82f6; color: #60a5fa; font-weight: 600; }
+    .prog-head { display: flex; justify-content: flex-end; align-items: baseline; margin-bottom: 10px; }
+    .sub { font-size: 12.5px; color: #9ca3af; }
+    .track { width: 100%; height: 14px; border-radius: 999px; background: #172033; overflow: hidden; }
+    .fill { height: 100%; width: 100%; background: #7cc438; border-radius: 999px; }
+    .fill.sending { background: #38bdf8; }
+    .fill.blocked { background: #ef4444; }
+    .cta { width: 100%; padding: 13px; border-radius: 999px; border: 1px solid #2563eb; background: #111d33; color: #60a5fa; font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; margin-bottom: 12px; }
+    .cta:disabled { opacity: 0.65; }
+    .alert { display: none; background: #240d12; border: 1px solid #dc2626; color: #fecaca; border-radius: 14px; padding: 12px 14px; margin-bottom: 12px; font-size: 12.5px; }
+    .alert.show { display: block; }
+    .alert-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; color: #f87171; font-size: 11px; font-weight: 700; text-transform: uppercase; }
+    .dismiss { background: #3f1219; color: #fecaca; border: 1px solid #991b1b; border-radius: 999px; padding: 2px 9px; font-size: 10.5px; cursor: pointer; }
+    .sec-bar { display: flex; justify-content: space-between; align-items: center; margin: 4px 2px 8px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: #8b95a5; }
+    .list { background: #0d111a; border: 1px solid #1d2536; border-radius: 18px; overflow: hidden; }
+    .item { display: flex; justify-content: space-between; align-items: center; padding: 13px 15px; border-top: 1px solid #172033; gap: 10px; }
+    .item:first-child { border-top: 0; }
+    .item.off { opacity: 0.45; }
+    .item-left { display: flex; align-items: center; gap: 11px; min-width: 0; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+    .item-name { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .item-right { display: flex; align-items: center; gap: 9px; flex-shrink: 0; }
+    .size { font-size: 13px; color: #9ca3af; }
+    .tag { font-size: 10.5px; color: #60a5fa; font-weight: 700; min-width: 58px; text-align: right; }
+    .tag.err { color: #f87171; }
+    .banner { margin-top: 12px; text-align: center; font-size: 12px; color: #8b95a5; }
+    .banner.warn { color: #f87171; }
+  </style>
+</head>
+<body>
+  <div class="app" id="app">
+    <div class="top">
+      <h1 class="title">Mayet Yusuf Device Data</h1>
+      <div class="tabs" id="targetTabs">
+        <button type="button" class="tab active" data-target="PC/Mac">PC/Mac</button>
+        <button type="button" class="tab" data-target="Galaxy S26">Android</button>
+        <button type="button" class="tab" data-target="iPhone 17 Pro">iPhone</button>
+      </div>
+    </div>
+
+    <div class="card imei-card" id="imeiCard">
+      <span class="lbl">Primary Source IMEI</span>
+      <span class="imei">3557889952555885</span>
+    </div>
+
+    <div class="card">
+      <span class="lbl" id="detailsLbl">Target Details · PC/Mac</span>
+
+      <div class="pane active" id="pane-PC/Mac">
+        <div class="field">
+          <span class="lbl">Host / Computer Name *</span>
+          <input class="input" id="pcHost" type="text" placeholder="e.g. WORKSTATION-MAC" />
+        </div>
+        <div class="field">
+          <span class="lbl">Platform</span>
+          <div class="row-btns" id="osBtns">
+            <button type="button" class="opt active" data-os="macOS">macOS</button>
+            <button type="button" class="opt" data-os="Windows 11">Windows 11</button>
+          </div>
+        </div>
+        <div class="field">
+          <span class="lbl">IP / Folder *</span>
+          <input class="input" id="pcPath" type="text" placeholder="192.168.1.24 / Backup" />
+        </div>
+      </div>
+
+      <div class="pane" id="pane-Galaxy S26">
+        <div class="field">
+          <span class="lbl">Android Model *</span>
+          <input class="input" id="andModel" type="text" placeholder="e.g. Galaxy S26 Ultra" />
+        </div>
+        <div class="field">
+          <span class="lbl">Target IMEI *</span>
+          <input class="input" id="andImei" type="text" placeholder="15-digit IMEI" />
+        </div>
+        <div class="field">
+          <span class="lbl">Connection</span>
+          <div class="row-btns" id="linkBtns">
+            <button type="button" class="opt active" data-link="USB-C">USB-C</button>
+            <button type="button" class="opt" data-link="Wi-Fi">Wi-Fi</button>
+            <button type="button" class="opt" data-link="ADB">ADB</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="pane" id="pane-iPhone 17 Pro">
+        <div class="field">
+          <span class="lbl">iPhone Model *</span>
+          <input class="input" id="iosModel" type="text" placeholder="e.g. iPhone 17 Pro" />
+        </div>
+        <div class="field">
+          <span class="lbl">Apple ID *</span>
+          <input class="input" id="iosId" type="text" placeholder="name@icloud.com" />
+        </div>
+        <div class="field">
+          <span class="lbl">Serial / UDID *</span>
+          <input class="input" id="iosSerial" type="text" placeholder="00008140-XXXX" />
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="prog-head">
+        <span class="sub" id="sub">Staged 59.89 GB / 59.89 GB</span>
+      </div>
+      <div class="track">
+        <div class="fill" id="fill"></div>
+      </div>
+    </div>
+
+    <button type="button" class="cta" id="transferBtn">Verify</button>
+
+    <div class="alert" id="alertBox">
+      <div class="alert-top">
+        <span>Non-Supported Device</span>
+        <button type="button" class="dismiss" id="dismissBtn">Dismiss</button>
+      </div>
+      <div id="alertMsg"></div>
+      <div id="alertMeta" style="margin-top:6px;font-family:monospace;font-size:11px;color:#fca5a5;"></div>
+    </div>
+
+    <div class="sec-bar">
+      <span>Data to Transfer</span>
+    </div>
+
+    <div class="list" id="list"></div>
+    <div class="banner" id="banner"></div>
+  </div>
+
+  <script>
+    (function () {
+      var IMEI = "3557889952555885";
+      var VERIFY_SECONDS = 30;
+      var VERIFY_MAX_PCT = 85;
+      var ITEMS = [
+        { id: "images", name: "Images", gb: 1.33, color: "#facc15" },
+        { id: "videos", name: "Videos", gb: 6.82, color: "#f97316" },
+        { id: "audio", name: "Audio", gb: 0.465, text: "476.62 MB", color: "#ec4899" },
+        { id: "docs", name: "Documents", gb: 0.076, text: "77.83 MB", color: "#a855f7" },
+        { id: "archives", name: "Archives", gb: 0, text: "0 B", color: "#6366f1" },
+        { id: "apk", name: "Installation packages", gb: 0.768, text: "786.86 MB", color: "#3b82f6" },
+        { id: "apps", name: "Apps", gb: 38.74, color: "#22c55e" },
+        { id: "wa", name: "WhatsApp", gb: 4.12, color: "#25d366" },
+        { id: "ig", name: "Instagram", gb: 1.64, color: "#e1306c" },
+        { id: "tt", name: "TikTok", gb: 2.35, color: "#22d3ee" },
+        { id: "im", name: "iMessage", gb: 1.18, color: "#38bdf8" }
+      ];
+
+      var REQUIRED_IDS = {
+        "PC/Mac": ["pcHost", "pcPath"],
+        "Galaxy S26": ["andModel", "andImei"],
+        "iPhone 17 Pro": ["iosModel", "iosId", "iosSerial"]
+      };
+      var ALL_INPUT_IDS = ["pcHost", "pcPath", "andModel", "andImei", "iosModel", "iosId", "iosSerial"];
+
+      var totalGb = 0;
+      for (var i = 0; i < ITEMS.length; i++) totalGb += ITEMS[i].gb;
+
+      var target = "PC/Mac";
+      var os = "macOS";
+      var link = "USB-C";
+      var transferring = false;
+      var blocked = false;
+      var validationWarn = "";
+      var timerId = null;
+      var secondsLeft = 0;
+
+      var imeiCard = document.getElementById("imeiCard");
+      imeiCard.oncopy = function () { return false; };
+      imeiCard.oncontextmenu = function () { return false; };
+      imeiCard.onselectstart = function () { return false; };
+
+      function clearInvalidMarks() {
+        for (var i = 0; i < ALL_INPUT_IDS.length; i++) {
+          document.getElementById(ALL_INPUT_IDS[i]).className = "input";
+        }
+      }
+
+      function validateTargetDetails(markInvalid) {
+        var ids = REQUIRED_IDS[target] || [];
+        var ok = true;
+        if (markInvalid) clearInvalidMarks();
+        for (var i = 0; i < ids.length; i++) {
+          var el = document.getElementById(ids[i]);
+          if (!el.value.trim()) {
+            ok = false;
+            if (markInvalid) el.className = "input invalid";
+          }
+        }
+        return ok;
+      }
+
+      function detailsSummary() {
+        if (target === "PC/Mac") {
+          var h = document.getElementById("pcHost").value.trim();
+          var p = document.getElementById("pcPath").value.trim();
+          return [h || os, p].filter(Boolean).join(" · ");
+        }
+        if (target === "Galaxy S26") {
+          var m = document.getElementById("andModel").value.trim();
+          var im = document.getElementById("andImei").value.trim();
+          return [m || "Galaxy S26", link, im ? "IMEI " + im : ""].filter(Boolean).join(" · ");
+        }
+        var nm = document.getElementById("iosModel").value.trim();
+        var id = document.getElementById("iosId").value.trim();
+        var sr = document.getElementById("iosSerial").value.trim();
+        return [nm || "iPhone 17 Pro", id, sr].filter(Boolean).join(" · ");
+      }
+
+      function setLocked(locked) {
+        document.getElementById("transferBtn").disabled = locked;
+        var inputs = document.querySelectorAll("#app input");
+        for (var i = 0; i < inputs.length; i++) inputs[i].disabled = locked;
+      }
+
+      function syncBar(overridePct) {
+        var pct = typeof overridePct === "number" ? overridePct : 100;
+        document.getElementById("sub").textContent =
+          (blocked ? "Blocked " : "Staged ") + totalGb.toFixed(2) + " GB / " + totalGb.toFixed(2) + " GB";
+        var fill = document.getElementById("fill");
+        fill.style.width = Math.max(0, Math.min(100, pct)) + "%";
+        fill.className = "fill" + (blocked ? " blocked" : transferring ? " sending" : "");
+      }
+
+      function syncBanner() {
+        var sum = detailsSummary();
+        var banner = document.getElementById("banner");
+        var alertBox = document.getElementById("alertBox");
+        var btn = document.getElementById("transferBtn");
+
+        if (transferring) {
+          alertBox.className = "alert";
+          banner.className = "banner";
+          btn.textContent = "Verifying (" + secondsLeft + "s)...";
+          banner.textContent = "Verifying " + target + " (" + sum + ") · " + secondsLeft + "s left";
+          return;
+        }
+
+        btn.textContent = "Verify";
+        if (blocked) {
+          alertBox.className = "alert show";
+          banner.className = "banner warn";
+          document.getElementById("alertMsg").textContent =
+            '"' + target + '" (' + sum + ") is a non-supported device for direct transfer.";
+          document.getElementById("alertMeta").textContent =
+            "IMEI: " + IMEI + " · Target: " + target + " · ERR_DEVICE_UNSUPPORTED";
+          banner.textContent = "Transfer blocked: Non-supported device (" + target + ").";
+        } else if (validationWarn) {
+          alertBox.className = "alert";
+          banner.className = "banner warn";
+          banner.textContent = validationWarn;
+        } else {
+          alertBox.className = "alert";
+          banner.className = "banner";
+          banner.textContent = "Primary IMEI " + IMEI + " ready → " + target + (sum ? " (" + sum + ")" : "") + ".";
+        }
+      }
+
+      function renderList(activeIdx) {
+        var list = document.getElementById("list");
+        var html = "";
+        for (var i = 0; i < ITEMS.length; i++) {
+          var it = ITEMS[i];
+          var tag = "";
+          var cls = "tag";
+          if (transferring) {
+            tag = i === activeIdx ? "Verifying" : "Queued";
+          } else if (blocked) {
+            tag = "Blocked";
+            cls = "tag err";
+          }
+          html +=
+            '<div class="item">' +
+              '<div class="item-left"><span class="dot" style="background:' + it.color + '"></span>' +
+              '<span class="item-name">' + it.name + "</span></div>" +
+              '<div class="item-right"><span class="size">' + (it.text || it.gb.toFixed(2) + " GB") + "</span>" +
+              '<span class="' + cls + '">' + tag + "</span></div>" +
+            "</div>";
+        }
+        list.innerHTML = html;
+      }
+
+      function clearTimer() {
+        if (timerId) {
+          clearInterval(timerId);
+          timerId = null;
+        }
+        transferring = false;
+        setLocked(false);
+      }
+
+      function startTransfer() {
+        if (!validateTargetDetails(true)) {
+          validationWarn = "Fill in all required " + target + " details before verifying.";
+          syncBanner();
+          return;
+        }
+
+        validationWarn = "";
+        clearTimer();
+        blocked = false;
+        transferring = true;
+        secondsLeft = VERIFY_SECONDS;
+        setLocked(true);
+
+        function applyStep() {
+          var doneSteps = VERIFY_SECONDS - secondsLeft;
+          var timeRatio = doneSteps / VERIFY_SECONDS;
+          var verifyPct = Math.round(timeRatio * VERIFY_MAX_PCT);
+          var activeIdx = Math.min(ITEMS.length - 1, Math.floor(timeRatio * ITEMS.length));
+          renderList(activeIdx);
+          syncBar(verifyPct);
+          syncBanner();
+        }
+
+        applyStep();
+        timerId = setInterval(function () {
+          secondsLeft -= 1;
+          if (secondsLeft <= 0) {
+            clearTimer();
+            blocked = true;
+            renderList(-1);
+            syncBar(100);
+            syncBanner();
+            return;
+          }
+          applyStep();
+        }, 1000);
+      }
+
+      document.getElementById("dismissBtn").onclick = function () {
+        clearTimer();
+        blocked = false;
+        validationWarn = "";
+        clearInvalidMarks();
+        renderList(-1);
+        syncBar(100);
+        syncBanner();
+      };
+
+      document.getElementById("transferBtn").onclick = function () {
+        if (!transferring) startTransfer();
+      };
+
+      document.getElementById("targetTabs").onclick = function (e) {
+        if (transferring) return;
+        var el = e.target;
+        var t = el && el.getAttribute("data-target");
+        if (!t) return;
+        target = t;
+        var tabs = document.querySelectorAll("#targetTabs .tab");
+        for (var i = 0; i < tabs.length; i++) tabs[i].className = "tab" + (tabs[i] === el ? " active" : "");
+        document.getElementById("pane-PC/Mac").className = "pane" + (target === "PC/Mac" ? " active" : "");
+        document.getElementById("pane-Galaxy S26").className = "pane" + (target === "Galaxy S26" ? " active" : "");
+        document.getElementById("pane-iPhone 17 Pro").className = "pane" + (target === "iPhone 17 Pro" ? " active" : "");
+        document.getElementById("detailsLbl").textContent = "Target Details · " + target;
+        blocked = false;
+        validationWarn = "";
+        clearInvalidMarks();
+        renderList(-1);
+        syncBar(100);
+        syncBanner();
+      };
+
+      document.getElementById("osBtns").onclick = function (e) {
+        if (transferring) return;
+        var el = e.target;
+        var v = el && el.getAttribute("data-os");
+        if (!v) return;
+        os = v;
+        var btns = document.querySelectorAll("#osBtns .opt");
+        for (var i = 0; i < btns.length; i++) btns[i].className = "opt" + (btns[i] === el ? " active" : "");
+        syncBanner();
+      };
+
+      document.getElementById("linkBtns").onclick = function (e) {
+        if (transferring) return;
+        var el = e.target;
+        var v = el && el.getAttribute("data-link");
+        if (!v) return;
+        link = v;
+        var btns = document.querySelectorAll("#linkBtns .opt");
+        for (var i = 0; i < btns.length; i++) btns[i].className = "opt" + (btns[i] === el ? " active" : "");
+        syncBanner();
+      };
+
+      document.getElementById("app").oninput = function (e) {
+        if (transferring) return;
+        if (e.target && e.target.className.indexOf("input") !== -1) {
+          e.target.className = "input";
+          if (validateTargetDetails(false)) validationWarn = "";
+        }
+        syncBanner();
+      };
+
+      renderList(-1);
+      syncBar(100);
+      syncBanner();
+    })();
+  </script>
+</body>
+</html>
